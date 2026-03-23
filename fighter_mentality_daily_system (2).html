@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fighter">
+<title>Fighter System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #0a0a08;
+    --bg2: #111110;
+    --bg3: #181816;
+    --bg4: #1e1e1b;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #ece9e0;
+    --text2: #8a887f;
+    --text3: #4a4845;
+    --coral: #d85a30;
+    --coral-light: #e8815a;
+    --coral-bg: rgba(216,90,48,0.15);
+    --coral-border: rgba(216,90,48,0.3);
+    --green: #1d9e75;
+    --green-light: #2dc78f;
+    --green-bg: rgba(29,158,117,0.15);
+    --green-border: rgba(29,158,117,0.3);
+    --red-bg: rgba(220,60,60,0.12);
+    --red-border: rgba(220,60,60,0.25);
+    --red: #e05555;
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    padding: env(safe-area-inset-top, 20px) 0 calc(env(safe-area-inset-bottom, 0px) + 100px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Nav tabs */
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    background: rgba(10,10,8,0.95);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 0.5px solid var(--border2);
+    display: flex;
+    gap: 0;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 8px 4px;
+    background: none;
+    border: none;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .nav-btn.active { color: var(--coral-light); }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity 0.2s; }
+  .nav-btn.active .nav-dot { opacity: 1; }
+
+  /* Pages */
+  .page { display: none; padding: 0 18px; animation: fadeUp 0.25s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  /* Page header */
+  .page-header { padding: 28px 0 24px; border-bottom: 0.5px solid var(--border); margin-bottom: 24px; }
+  .page-eyebrow { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px; }
+  .page-title { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 0.03em; line-height: 1; color: var(--text); }
+  .page-title .accent { color: var(--coral); }
+  .page-sub { font-size: 13px; color: var(--text2); margin-top: 8px; line-height: 1.6; }
+
+  /* Cards */
+  .card {
+    background: var(--bg2);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* Morning decision */
+  .decision-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 0.5px solid var(--border2);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .d-btn {
+    padding: 14px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    transition: all 0.2s;
+    line-height: 1.4;
+    border-right: 0.5px solid var(--border2);
+  }
+  .d-btn:last-child { border-right: none; }
+  .d-btn.victim-active { background: var(--red-bg); color: var(--red); }
+  .d-btn.fighter-active { background: var(--green-bg); color: var(--green-light); }
+  .d-response {
+    display: none;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 4px;
+  }
+  .d-response.show { display: block; }
+  .d-response.victim-resp { background: var(--red-bg); color: #e08080; border: 0.5px solid var(--red-border); }
+  .d-response.fighter-resp { background: var(--green-bg); color: var(--green-light); border: 0.5px solid var(--green-border); }
+  .d-response strong { display: block; font-size: 14px; margin-bottom: 4px; }
+
+  /* Checklist */
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 0.5px solid var(--border);
+    cursor: pointer;
+    transition: opacity 0.15s;
+    -webkit-user-select: none;
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item:active { opacity: 0.7; }
+  .c-box {
+    width: 22px; height: 22px;
+    border: 1.5px solid var(--border2);
+    border-radius: 6px;
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .c-box.done { background: var(--green); border-color: var(--green); }
+  .c-mark {
+    width: 11px; height: 7px;
+    border-left: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(-45deg) translateY(-1px);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .c-box.done .c-mark { opacity: 1; }
+  .c-content { flex: 1; }
+  .c-label { font-size: 14px; color: var(--text); line-height: 1.4; transition: all 0.2s; }
+  .c-label.done { color: var(--text3); text-decoration: line-through; }
+  .c-sub { font-size: 12px; color: var(--text3); margin-top: 3px; line-height: 1.5; }
+
+  /* Score display */
+  .score-display {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--bg3);
+    border-radius: 12px;
+    margin-top: 4px;
+  }
+  .score-label { font-size: 13px; color: var(--text2); }
+  .score-val { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--text); letter-spacing: 0.05em; }
+  .prog-track { height: 3px; background: var(--border2); border-radius: 2px; margin-top: 6px; }
+  .prog-fill { height: 3px; border-radius: 2px; background: var(--green); transition: width 0.4s ease; }
+
+  /* Excuse crusher */
+  .excuse-item {
+    padding: 14px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .excuse-item:last-child { border-bottom: none; }
+  .excuse-header { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+  .e-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    flex-shrink: 0;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .e-victim { background: var(--red-bg); color: var(--red); border: 0.5px solid var(--red-border); }
+  .e-fighter { background: var(--green-bg); color: var(--green-light); border: 0.5px solid var(--green-border); }
+  .e-excuse { font-size: 13px; color: var(--text2); font-style: italic; line-height: 1.5; flex: 1; }
+  .e-reframe { font-size: 13px; color: var(--text); line-height: 1.7; padding-left: 0; }
+
+  /* Streak tracker */
+  .streak-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .s-day {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    background: var(--bg3);
+    border: 0.5px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-user-select: none;
+    gap: 2px;
+  }
+  .s-day:active { transform: scale(0.92); }
+  .s-day.fighter { background: var(--green-bg); border-color: var(--green-border); }
+  .s-day.victim { background: var(--red-bg); border-color: var(--red-border); }
+  .s-day-label { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); }
+  .s-day.fighter .s-day-label { color: var(--green-light); }
+  .s-day.victim .s-day-label { color: var(--red); }
+  .streak-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .s-stat {
+    background: var(--bg3);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .s-stat-val { font-family: 'Bebas Neue', sans-serif; font-size: 28px; color: var(--text); line-height: 1; }
+  .s-stat-label { font-family: 'DM Mono', monospace; font-size: 9px; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-top: 4px; }
+
+  /* Evening review */
+  .review-q {
+    padding: 14px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .review-q:last-child { border-bottom: none; }
+  .review-q-text { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 10px; line-height: 1.4; }
+  .review-btns { display: flex; gap: 8px; }
+  .r-btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 0.5px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    transition: all 0.2s;
+    -webkit-user-select: none;
+  }
+  .r-btn:active { transform: scale(0.97); }
+  .r-btn.sel-yes { background: var(--green-bg); color: var(--green-light); border-color: var(--green-border); }
+  .r-btn.sel-no { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .review-result {
+    display: none;
+    font-size: 12px;
+    line-height: 1.6;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg3);
+    color: var(--text2);
+  }
+  .review-result.show { display: block; }
+
+  /* VF table */
+  .vf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vf-col { border-radius: 12px; padding: 14px; }
+  .vf-danger { background: var(--red-bg); border: 0.5px solid var(--red-border); }
+  .vf-success { background: var(--green-bg); border: 0.5px solid var(--green-border); }
+  .vf-head { font-size: 12px; font-weight: 500; margin-bottom: 10px; }
+  .vf-danger .vf-head { color: var(--red); }
+  .vf-success .vf-head { color: var(--green-light); }
+  .vf-item { font-size: 12px; line-height: 2; padding-left: 10px; position: relative; }
+  .vf-danger .vf-item { color: #c07070; }
+  .vf-success .vf-item { color: #60c0a0; }
+  .vf-item::before { content: ''; position: absolute; left: 0; top: 10px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.6; }
+
+  /* Quote */
+  .quote {
+    border-left: 2px solid var(--coral);
+    padding: 12px 14px;
+    background: var(--coral-bg);
+    border-radius: 0 10px 10px 0;
+    margin-bottom: 12px;
+  }
+  .quote-text { font-size: 13px; color: var(--text2); line-height: 1.7; font-style: italic; }
+
+  /* Morning steps */
+  .m-step {
+    display: flex;
+    gap: 14px;
+    padding: 13px 0;
+    border-bottom: 0.5px solid var(--border);
+    align-items: flex-start;
+  }
+  .m-step:last-child { border-bottom: none; }
+  .m-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    color: var(--text3);
+    line-height: 1;
+    min-width: 24px;
+    margin-top: 2px;
+  }
+  .m-title { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 4px; }
+  .m-detail { font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .m-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-top: 5px; }
+
+  /* Today's date */
+  .date-bar {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  /* Section divider */
+  .divider { height: 0.5px; background: var(--border); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<!-- MORNING PAGE -->
+<div class="page active" id="page-morning">
+  <div class="page-header">
+    <div class="date-bar" id="today-date"></div>
+    <div class="page-title">GOOD<br><span class="accent">MORNING.</span></div>
+    <div class="page-sub">Make the decision. Then act.</div>
+  </div>
+
+  <div class="card-label">Who are you choosing to be today?</div>
+  <div class="decision-toggle">
+    <button class="d-btn" id="btn-victim" onclick="chooseMode('victim')">Feeling like<br>a victim</button>
+    <button class="d-btn" id="btn-fighter" onclick="chooseMode('fighter')">Choosing<br>fighter</button>
+  </div>
+  <div class="d-response victim-resp" id="resp-victim">
+    <strong>Stop. Name it.</strong>
+    You just identified it — that's 80% of the work. Now make one tiny decision. Not the whole day. Just the next 10 minutes. What's your action?
+  </div>
+  <div class="d-response fighter-resp" id="resp-fighter">
+    <strong>Good. Protect it.</strong>
+    Fighter days get wasted on the wrong things. Lock in your one task. Deep work first. Everything else after.
+  </div>
+
+  <div class="divider"></div>
+  <div class="card-label">Morning protocol — 15 mins</div>
+  <div class="card">
+    <div class="m-step">
+      <div class="m-num">1</div>
+      <div>
+        <div class="m-title">Don't let the old man in</div>
+        <div class="m-detail">Before your phone — ask: fighter or victim today? Say it out loud.</div>
+        <div class="m-time">Before phone — 1 min</div>
+      </div>
+    </div>
+    <div class="m-step">
+      <div class="m-num">2</div>
+      <div>
+        <div class="m-title">Write your one thing</div>
+        <div class="m-detail">One task that makes today a fighter day. Write it on paper.</div>
+        <div class="m-time">Pen and paper — 2 mins</div>
+      </div>
+    </div>
+    <div class="m-step">
+      <div class="m-num">3</div>
+      <div>
+        <div class="m-title">Move your body</div>
+        <div class="m-detail">Even 10 push-ups. Signal to your brain: I do hard things before breakfast.</div>
+        <div class="m-time">10 mins minimum</div>
+      </div>
+    </div>
+    <div class="m-step">
+      <div class="m-num">4</div>
+      <div>
+        <div class="m-title">Read the three questions</div>
+        <div class="m-detail">What do I want? How badly? How much will I suffer?</div>
+        <div class="m-time">1 min</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHECKLIST PAGE -->
+<div class="page" id="page-checklist">
+  <div class="page-header">
+    <div class="page-eyebrow">Daily</div>
+    <div class="page-title">NON-<br><span class="accent">NEGOTIABLES.</span></div>
+    <div class="page-sub">The work nobody sees. At 6am, alone. That's what makes champions.</div>
+  </div>
+
+  <div id="checklist-items"></div>
+
+  <div class="score-display">
+    <div>
+      <div class="score-label">Today's score</div>
+      <div class="prog-track" style="width:120px;margin-top:6px;"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="score-val" id="score-val">0 / 7</div>
+  </div>
+</div>
+
+<!-- EXCUSES PAGE -->
+<div class="page" id="page-excuses">
+  <div class="page-header">
+    <div class="page-eyebrow">The crusher</div>
+    <div class="page-title">1000<br><span class="accent">EXCUSES.</span></div>
+    <div class="page-sub">Not a single reason. Read this when the voice starts.</div>
+  </div>
+
+  <div class="vf-grid" style="margin-bottom:20px;">
+    <div class="vf-col vf-danger">
+      <div class="vf-head">Victim</div>
+      <div class="vf-item">I'm not motivated</div>
+      <div class="vf-item">I'll start when ready</div>
+      <div class="vf-item">I'm too tired</div>
+      <div class="vf-item">What if I fail?</div>
+      <div class="vf-item">I'm embarrassed</div>
+    </div>
+    <div class="vf-col vf-success">
+      <div class="vf-head">Fighter</div>
+      <div class="vf-item">I don't need to feel it</div>
+      <div class="vf-item">Ready is a myth</div>
+      <div class="vf-item">Tired isn't a reason</div>
+      <div class="vf-item">I've survived before</div>
+      <div class="vf-item">Execute quietly</div>
+    </div>
+  </div>
+
+  <div class="card-label">Your specific excuses — crushed</div>
+  <div class="card">
+    <div class="excuse-item">
+      <div class="excuse-header">
+        <span class="e-tag e-victim">excuse</span>
+        <span class="e-excuse">"There's no fire inside me like people talk about"</span>
+      </div>
+      <div class="e-reframe">Fire is a myth sold by motivational content. The coach never mentions fire once — only decisions, systems, and willingness to suffer. You don't need fire. You have a direction: the Porsche, the coffee, the life. That's enough.</div>
+    </div>
+    <div class="excuse-item">
+      <div class="excuse-header">
+        <span class="e-tag e-victim">excuse</span>
+        <span class="e-excuse">"Fear of failure, fear of embarrassment"</span>
+      </div>
+      <div class="e-reframe">You already failed, lost everything, and you're still here building again. That means you know the worst case — and you survived it. And "selling stickers" only sounds embarrassing until it pays your Porsche lease.</div>
+    </div>
+    <div class="excuse-item">
+      <div class="excuse-header">
+        <span class="e-tag e-victim">excuse</span>
+        <span class="e-excuse">"WTF am I doing days"</span>
+      </div>
+      <div class="e-reframe">"WTF am I doing" is what the process feels like from the inside. It means you're in the challenge zone — where excuses multiply fastest. You're right on schedule. Stay in it.</div>
+    </div>
+  </div>
+
+  <div class="quote">
+    <div class="quote-text">"Genetics deals the cards, environment plays the hand. Attitude is something anybody can have — anybody."</div>
+  </div>
+</div>
+
+<!-- STREAK PAGE -->
+<div class="page" id="page-streak">
+  <div class="page-header">
+    <div class="page-eyebrow">Track record</div>
+    <div class="page-title">YOUR<br><span class="accent">STREAK.</span></div>
+    <div class="page-sub">Tap each day. Green = fighter. Red = victim. Honesty over perfection.</div>
+  </div>
+
+  <div class="card-label">Last 28 days</div>
+  <div class="streak-grid" id="streak-grid"></div>
+  <div class="streak-stats">
+    <div class="s-stat">
+      <div class="s-stat-val" id="stat-fighter">0</div>
+      <div class="s-stat-label">Fighter days</div>
+    </div>
+    <div class="s-stat">
+      <div class="s-stat-val" id="stat-streak">0</div>
+      <div class="s-stat-label">Current streak</div>
+    </div>
+    <div class="s-stat">
+      <div class="s-stat-val" id="stat-best">0</div>
+      <div class="s-stat-label">Best streak</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="card-label">Evening review</div>
+  <div class="card" id="review-card">
+    <div class="review-q">
+      <div class="review-q-text">Did I do my one thing today?</div>
+      <div class="review-btns">
+        <button class="r-btn" onclick="reviewAns(1,'yes',this)">Yes</button>
+        <button class="r-btn" onclick="reviewAns(1,'no',this)">No</button>
+      </div>
+      <div class="review-result" id="rr1-yes">Fighter move. The day is a win regardless of everything else.</div>
+      <div class="review-result" id="rr1-no">What actually stopped you? Name it specifically — that's tomorrow's obstacle to plan around.</div>
+    </div>
+    <div class="review-q">
+      <div class="review-q-text">Did I move my body?</div>
+      <div class="review-btns">
+        <button class="r-btn" onclick="reviewAns(2,'yes',this)">Yes</button>
+        <button class="r-btn" onclick="reviewAns(2,'no',this)">No</button>
+      </div>
+      <div class="review-result" id="rr2-yes">Good. Physical discipline done.</div>
+      <div class="review-result" id="rr2-no">Tomorrow: trainers next to the bed tonight. Move first, before everything else.</div>
+    </div>
+    <div class="review-q">
+      <div class="review-q-text">Fighter or victim today?</div>
+      <div class="review-btns">
+        <button class="r-btn" onclick="reviewAns(3,'fighter',this)">Fighter</button>
+        <button class="r-btn" onclick="reviewAns(3,'victim',this)">Victim</button>
+      </div>
+      <div class="review-result" id="rr3-fighter">Lock that in. What made it a fighter day? Remember it — that's the blueprint for tomorrow.</div>
+      <div class="review-result" id="rr3-victim">Honest answer — that takes courage. The coach had Parkinson's and chose fighter the same day he was diagnosed. Tomorrow is a new decision.</div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="nav">
+  <button class="nav-btn active" onclick="switchPage('morning', this)">
+    <div class="nav-dot"></div>
+    Morning
+  </button>
+  <button class="nav-btn" onclick="switchPage('checklist', this)">
+    <div class="nav-dot"></div>
+    Checklist
+  </button>
+  <button class="nav-btn" onclick="switchPage('excuses', this)">
+    <div class="nav-dot"></div>
+    Excuses
+  </button>
+  <button class="nav-btn" onclick="switchPage('streak', this)">
+    <div class="nav-dot"></div>
+    Streak
+  </button>
+</nav>
+
+<script>
+// Date
+const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const now = new Date();
+document.getElementById('today-date').textContent = days[now.getDay()] + ' ' + now.getDate() + ' ' + months[now.getMonth()];
+
+// Navigation
+function switchPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// Morning decision
+function chooseMode(mode) {
+  document.getElementById('btn-victim').classList.remove('victim-active','fighter-active');
+  document.getElementById('btn-fighter').classList.remove('victim-active','fighter-active');
+  document.getElementById('resp-victim').classList.remove('show');
+  document.getElementById('resp-fighter').classList.remove('show');
+  if (mode === 'victim') {
+    document.getElementById('btn-victim').classList.add('victim-active');
+    document.getElementById('resp-victim').classList.add('show');
+  } else {
+    document.getElementById('btn-fighter').classList.add('fighter-active');
+    document.getElementById('resp-fighter').classList.add('show');
+  }
+}
+
+// Checklist
+const checks = [
+  { label: 'No phone first 30 mins', sub: 'You decide who you are before the world does.' },
+  { label: 'Morning movement done', sub: 'Even 10 push-ups. Signal: I do hard things.' },
+  { label: 'Wrote my one thing', sub: 'The single task that makes today a win.' },
+  { label: '2-hour deep work block', sub: 'No messages. No scroll. Just build.' },
+  { label: 'No mindless scrolling before work', sub: 'Protect your first hour ruthlessly.' },
+  { label: 'Evening review completed', sub: 'Honest answers. No rationalising.' },
+  { label: 'Acted like a fighter today', sub: 'The most important question.' },
+];
+const checkState = new Array(checks.length).fill(false);
+
+function renderChecks() {
+  const c = document.getElementById('checklist-items');
+  c.innerHTML = '';
+  checks.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'check-item';
+    el.onclick = () => { checkState[i] = !checkState[i]; renderChecks(); };
+    el.innerHTML = `
+      <div class="c-box ${checkState[i] ? 'done' : ''}"><div class="c-mark"></div></div>
+      <div class="c-content">
+        <div class="c-label ${checkState[i] ? 'done' : ''}">${item.label}</div>
+        <div class="c-sub">${item.sub}</div>
+      </div>`;
+    c.appendChild(el);
+  });
+  const done = checkState.filter(Boolean).length;
+  document.getElementById('score-val').textContent = done + ' / ' + checks.length;
+  document.getElementById('prog-fill').style.width = Math.round(done / checks.length * 100) + '%';
+}
+renderChecks();
+
+// Streak (stored in localStorage for persistence)
+const STREAK_KEY = 'fighter_streak_v1';
+let streakData = [];
+try { streakData = JSON.parse(localStorage.getItem(STREAK_KEY)) || []; } catch(e) { streakData = []; }
+if (streakData.length < 28) {
+  while (streakData.length < 28) streakData.unshift(null);
+}
+
+const dayLetters = ['M','T','W','T','F','S','S'];
+
+function saveStreak() {
+  try { localStorage.setItem(STREAK_KEY, JSON.stringify(streakData)); } catch(e) {}
+}
+
+function renderStreak() {
+  const g = document.getElementById('streak-grid');
+  g.innerHTML = '';
+  streakData.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.className = 's-day' + (s === 'fighter' ? ' fighter' : s === 'victim' ? ' victim' : '');
+    d.onclick = () => {
+      if (streakData[i] === null) streakData[i] = 'fighter';
+      else if (streakData[i] === 'fighter') streakData[i] = 'victim';
+      else streakData[i] = null;
+      saveStreak();
+      renderStreak();
+    };
+    const lbl = document.createElement('div');
+    lbl.className = 's-day-label';
+    lbl.textContent = dayLetters[i % 7];
+    d.appendChild(lbl);
+    g.appendChild(d);
+  });
+  const fCount = streakData.filter(s => s === 'fighter').length;
+  let cur = 0, best = 0, tmp = 0;
+  for (let i = streakData.length - 1; i >= 0; i--) {
+    if (streakData[i] === 'fighter') cur++;
+    else break;
+  }
+  streakData.forEach(s => { if (s === 'fighter') { tmp++; best = Math.max(best, tmp); } else tmp = 0; });
+  document.getElementById('stat-fighter').textContent = fCount;
+  document.getElementById('stat-streak').textContent = cur;
+  document.getElementById('stat-best').textContent = best;
+}
+renderStreak();
+
+// Review
+function reviewAns(q, ans, btn) {
+  const card = document.getElementById('review-card');
+  const row = btn.closest('.review-q');
+  row.querySelectorAll('.r-btn').forEach(b => b.classList.remove('sel-yes','sel-no'));
+  btn.classList.add(ans === 'yes' || ans === 'fighter' ? 'sel-yes' : 'sel-no');
+  card.querySelectorAll('[id^="rr' + q + '-"]').forEach(el => el.classList.remove('show'));
+  const el = document.getElementById('rr' + q + '-' + ans);
+  if (el) el.classList.add('show');
+}
+</script>
+</body>
+</html>
